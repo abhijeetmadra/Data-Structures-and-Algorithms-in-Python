@@ -4,6 +4,7 @@ __pycache__/
 .ipynb_checkpoints/
 .venv/
 venv/
+/algos-venv/
 .pytest_cache/
 .mypy_cache/
 .ruff_cache/
