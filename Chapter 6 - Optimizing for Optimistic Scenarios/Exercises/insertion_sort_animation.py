@@ -1,5 +1,6 @@
 """
 Insertion sort, animated
+[LLM Generated for understanding the algorithm via visualization]
 ========================
 
 Insertion sort is how most people sort a hand of playing cards:
@@ -13,7 +14,7 @@ Run it (you need matplotlib:  pip install matplotlib)
     python insertion_sort_animation.py --gif       # save it as insertion_sort.gif
 
 Click Pause in the window to freeze the current frame, then Resume to continue.
-Click Reset to return to the first frame.
+Click Reset to return to the first frame. Each step highlights one line of Python.
 """
 
 import re
@@ -54,8 +55,7 @@ def insertion_sort(aList: list) -> list:
 
 # =====================================================================
 # 2. The same algorithm again, but it takes a snapshot after every
-#    small step so we can animate it. The logic is exactly the same as
-#    insertion_sort() above - only the snap(...) calls are new.
+#    small step so we can animate it.
 # =====================================================================
 
 def record_steps(numbers):
@@ -64,14 +64,15 @@ def record_steps(numbers):
     steps = []
     index = position = temp_value = None
 
-    def snap(kind, caption, lines, sorted_upto, held=None, gap=None,
+    def snap(kind, caption, line, sorted_upto, held=None, gap=None,
              compare=None, index=None, position=None, temp_value=None):
         value_at_position = value_after_position = None
         if position is not None:
             # Read the list itself, including any value hidden by the visual gap.
-            value_at_position = aList[position]
             value_after_position = aList[position + 1]
-        steps.append(dict(kind=kind, caption=caption, lines=lines,
+            if position >= 0:
+                value_at_position = aList[position]
+        steps.append(dict(kind=kind, caption=caption, line=line,
                           sorted_upto=sorted_upto, slots=list(bars),
                           held=held, gap=gap, compare=compare,
                           index=index, position=position, temp_value=temp_value,
@@ -80,59 +81,70 @@ def record_steps(numbers):
 
     snap("start", f"Start: one card on its own is already sorted, "
                   f"so {show(aList[0])} is our sorted part.",
-         lines=(0, 0), sorted_upto=1)
+         line=0, sorted_upto=1)
 
     for index in range(1, len(aList)):
+        snap("loop", f"Move to index {index}.",
+             line=1, sorted_upto=index, index=index)
+
         temp_value = aList[index]
-        position = index - 1
         held = bars[index]
         now = dict(sorted_upto=index + 1, held=held, index=index,
                    temp_value=temp_value)
         snap("pick", f"Pick up {show(temp_value)}, the next card. "
                      f"Where does it fit on the left?",
-             lines=(1, 3), gap=index, position=position, **now)
+             line=2, gap=index, **now)
+
+        position = index - 1
+        snap("position", f"Start at position {position}, one slot to the left.",
+             line=3, gap=index, position=position, **now)
 
         while position >= 0:
+            snap("guard", f"position is {position}, so there's a card to compare.",
+                 line=4, gap=position + 1, position=position, **now)
             if aList[position] > temp_value:
                 left = aList[position]
                 shifted_to = position + 1
                 snap("compare", f"Is {show(left)} bigger than {show(temp_value)}?   "
                                 f"Yes → slide {show(left)} one step right.",
-                     lines=(5, 5), gap=shifted_to, compare=bars[position],
+                     line=5, gap=shifted_to, compare=bars[position],
                      position=position, **now)
                 aList[position + 1] = aList[position]
                 bars[shifted_to] = bars[position]
+                snap("shift", f"Copy {show(left)} into slot {shifted_to}.",
+                     line=6, gap=position, position=position, **now)
                 position = position - 1
-                snap("shift", f"Copy {show(left)} into slot {shifted_to}. "
-                              f"position is now {position}, so the gap is at slot {position + 1}.",
-                     lines=(6, 7), gap=position + 1, position=position, **now)
+                snap("decrement", f"position is now {position}, so the gap is at slot {position + 1}.",
+                     line=7, gap=position + 1, position=position, **now)
             else:
+                left = aList[position]
+                if position + 1 == index:
+                    verdict = f"{show(temp_value)} is already in the right spot."
+                else:
+                    verdict = f"{show(temp_value)} belongs right after {show(left)}."
+                snap("stop", f"Is {show(left)} bigger than {show(temp_value)}?   "
+                             f"No → {verdict}",
+                     line=5, gap=position + 1, compare=bars[position],
+                     position=position, **now)
+                snap("else_", "The comparison is false, so take the else branch.",
+                     line=8, gap=position + 1, position=position, **now)
+                snap("break_", "Exit the while loop.",
+                     line=9, gap=position + 1, position=position, **now)
                 break
-
-        if position >= 0:
-            left = aList[position]
-            if position + 1 == index:
-                verdict = f"{show(temp_value)} is already in the right spot."
-            else:
-                verdict = f"{show(temp_value)} belongs right after {show(left)}."
-            snap("stop", f"Is {show(left)} bigger than {show(temp_value)}?   "
-                         f"No → {verdict}",
-                 lines=(8, 9), gap=position + 1, compare=bars[position],
-                 position=position, **now)
         else:
             snap("edge", f"Nothing left to compare (position = -1) → "
                          f"{show(temp_value)} goes at the very start.",
-                 lines=(4, 4), gap=position + 1, position=position, **now)
+                 line=4, gap=position + 1, position=position, **now)
 
         aList[position + 1] = temp_value
         bars[position + 1] = held
         snap("drop", f"Drop {show(temp_value)} into the gap at slot {position + 1}, "
                      f"the current value of position + 1.",
-             lines=(10, 10), sorted_upto=index + 1, index=index,
+             line=10, sorted_upto=index + 1, index=index,
              position=position, temp_value=temp_value)
 
     snap("done", "Done! Every card is in order:   " + ", ".join(map(show, aList)),
-         lines=(11, 11), sorted_upto=len(aList), index=index,
+         line=11, sorted_upto=len(aList), index=index,
          position=position, temp_value=temp_value)
     return steps
 
@@ -150,8 +162,9 @@ def show(value):
 FPS = 20
 MOVE = 0.5    # seconds that sliding, lifting or dropping a card takes
 FADE = 0.15   # seconds for a colour change
-HOLD = dict(start=2.0, pick=1.1, compare=1.0, shift=0.3,  # seconds to pause
-            stop=1.4, edge=1.4, drop=0.7, done=3.0)       # after each step
+HOLD = dict(start=2.0, loop=0.6, pick=1.1, position=0.7, guard=0.7,
+            compare=1.0, shift=0.3, decrement=0.7, stop=1.4, else_=0.6, break_=0.6,
+            edge=1.4, drop=0.7, done=3.0)  # seconds to pause after each step
 
 GREEN, GREY, ORANGE, BLUE = "#00a37a", "#cfd4db", "#f47230", "#257de0"
 INK, MUTED = "#1f2328", "#6e7781"
@@ -203,7 +216,6 @@ def picture(step, heights):
         hole=None if held is None else (step["gap"], heights[held]),
         hole_alpha=0.0 if held is None else 1.0,
         boundary=step["sorted_upto"],
-        lines=step["lines"],
     )
 
 
@@ -225,7 +237,6 @@ def blend(p, q, t):
         hole=hole,
         hole_alpha=mix(p["hole_alpha"], q["hole_alpha"]),
         boundary=mix(p["boundary"], q["boundary"]),
-        lines=tuple(map(mix, p["lines"], q["lines"])),
     )
 
 
@@ -375,7 +386,7 @@ def make_animation(numbers):
         readings = [f"{label} = {'–' if value is None else value}"
                     for label, value in values]
         if s["position"] == -1:
-            readings[-1] += " (last item)"
+            readings[-1] += " (skipped)"
         readout.set_text("\n".join(readings))
         for b in range(n):
             x, y = f["pos"][b]
@@ -390,9 +401,7 @@ def make_animation(numbers):
         b = f["boundary"]
         bracket(sorted_line, sorted_label, -0.4, b - 0.6)
         bracket(rest_line, rest_label, b - 0.4, n - 0.6)
-        first, last = f["lines"]
-        top, bottom = line_y(first) + 0.027, line_y(last) - 0.027
-        highlight.set_bounds(0.025, bottom, 0.95, top - bottom)
+        highlight.set_bounds(0.025, line_y(s["line"]) - 0.027, 0.95, 0.054)
         index = s["index"]
         index_label.set_text(f"index = {'–' if index is None else index}")
 
